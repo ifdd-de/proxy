@@ -2,6 +2,11 @@
 
 The version scheme follows the other IFDD templates: `YY.MM.N`.
 
+## [26.12.11] - 2026-12-11
+
+- Version aligned across all ifdd-de repositories (26.12.11).
+- Traefik v3.8.2 (before v3.8.0).
+
 ## [26.11.11] - 2026-11-24
 
 - Version aligned across all ifdd-de repositories (26.11.11).
