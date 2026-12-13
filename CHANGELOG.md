@@ -1,6 +1,29 @@
 # Changelog
 
-The version scheme follows the other IFDD templates: `YY.MM.N`.
+The version scheme follows the other IFDD templates: `YY.MM.XY`, X is the
+variant (0 development/demo, 1 first production variant, …), Y the attempt;
+releases before 26.11.11 followed `YY.MM.N`.
+
+## [26.12.12] - 2026-12-13
+
+- Version aligned across all ifdd-de repositories (26.12.12).
+- Version scheme in the texts: `YY.MM.XY` (before `YY.MM.N`).
+- `ifdd_proxy_tls_min_version` removed: TLS 1.3 is fixed in both `tls.yml`.
+  Instances with `VersionTLS12` speak only TLS 1.3 after the update
+  (`cruft update` drops the old value from `.cruft.json`; checked with cruft
+  2.16.0). The fixture `letsencrypt` no longer allows TLS 1.2.
+- Post-quantum key exchange: Traefik keeps Go's default groups, which offer
+  the hybrid `X25519MLKEM768` and keep classical groups for older clients.
+  `tests/smoke.sh production` checks the negotiated group with an OpenSSL 3.5
+  client (`tests/pq_probe.sh` in `alpine:3.25.0`) and, as a counter-check,
+  restarts Traefik with `GODEBUG=tlsmlkem=0`. Documented in `security.md`.
+- `adm_01_certs.sh`: EC P-384 keys and SHA-384 signatures for CA and default
+  certificate (before P-256/SHA-256), CA valid for 1825 days (before 3650);
+  the default certificate stays at 825 days. Existing certificates stay
+  valid. Running the script again creates a new CA, which browsers and
+  operating systems must trust anew. Sources: BSI TR-02102-1 (2026-01);
+  Chrome's announcement of 2026-12-03 to stop trusting CA keys on P-256 from
+  2027-03-15.
 
 ## [26.12.11] - 2026-12-11
 

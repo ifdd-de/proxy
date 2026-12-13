@@ -53,8 +53,10 @@ Umgebung, der DoS-Grundschutz und der Platz des Bufferings, die internen
 Hostnamen in beiden Compose-Dateien, das Zertifikatsskript, die
 Header-Middlewares und die Einstellungen von oauth2-proxy. `tests/smoke.sh`
 startet den echten Container und prüft von außen Health, die Umleitung von
-HTTP auf HTTPS und die Dashboard-Anmeldung; jede Datei, die es anlegt,
-entfernt es wieder. Bei Let's Encrypt überspringt sich die Produktionsvariante.
+HTTP auf HTTPS und die Dashboard-Anmeldung, in Produktion außerdem den
+hybriden Post-Quanten-Schlüsselaustausch, mit einem Client-Container
+(`alpine:3.25.0`, OpenSSL 3.5, `tests/pq_probe.sh`) und einer Gegenprobe mit
+`GODEBUG=tlsmlkem=0`; jede Datei, die es anlegt, entfernt es wieder. Bei Let's Encrypt überspringt sich die Produktionsvariante.
 
 ## CI der Instanz
 

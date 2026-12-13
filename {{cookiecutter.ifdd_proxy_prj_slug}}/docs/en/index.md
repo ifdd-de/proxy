@@ -17,7 +17,7 @@ set it up, run and secure it.
 | Image | upstream `traefik:{{ cookiecutter.ifdd_proxy_traefik_version }}`, no image of its own |
 | Shared network | `{{ cookiecutter.ifdd_proxy_network }}` (external, created once per host) |
 | Host ports | `{{ cookiecutter.ifdd_proxy_port }}` (HTTP){% if tls %}, `{{ cookiecutter.ifdd_proxy_tls_port }}` (HTTPS){% endif %} |
-| TLS | {% if tls %}on, minimum `{{ cookiecutter.ifdd_proxy_tls_min_version }}`, certificates {% if le %}from Let's Encrypt{% else %}from `certs/` (own certificates){% endif %}{% else %}off (plain HTTP){% endif %} |
+| TLS | {% if tls %}on, TLS 1.3 with a hybrid post-quantum key exchange, certificates {% if le %}from Let's Encrypt{% else %}from `certs/` (own certificates){% endif %}{% else %}off (plain HTTP){% endif %} |
 | Dashboard | `{{ "https" if tls else "http" }}://{{ cookiecutter.ifdd_proxy_host }}/dashboard/` (default host; `IFDD_PROXY_DASHBOARD_HOST` in `.env`) |
 | DoS baseline | {{ "on" if cookiecutter.ifdd_proxy_enable_dos_baseline == "y" else "off" }} |
 | Security headers | {{ "on" if cookiecutter.ifdd_proxy_enable_security_headers == "y" else "off" }} |

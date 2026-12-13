@@ -27,7 +27,8 @@ CERT=certs/{{ cookiecutter.ifdd_proxy_default_cert_file }}
 KEY=certs/{{ cookiecutter.ifdd_proxy_default_key_file }}
 CA_CERT=certs/ca.crt
 CA_KEY=certs/ca.key
-CA_DAYS=3650
+# 1825 days (5 years): a shorter life for the trust anchor; renew it in time.
+CA_DAYS=1825
 # 825 days: the longest validity Apple platforms accept for TLS server
 # certificates, also from a locally trusted CA.
 CERT_DAYS=825
@@ -81,14 +82,16 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid
 EOF
 
-# EC P-256 keys; the CA signs with SHA-256.
-openssl ecparam -name prime256v1 -genkey -noout -out "$WORK/ca.key"
-openssl req -new -x509 -sha256 -days "$CA_DAYS" -key "$WORK/ca.key" \
+# EC P-384 keys; the CA signs with SHA-384. P-384 follows BSI TR-02102-1, and
+# Chrome announced that it will stop trusting CA keys on P-256 from
+# 2027-03-15. keyUsage stays: Python 3.13 and later require it.
+openssl ecparam -name secp384r1 -genkey -noout -out "$WORK/ca.key"
+openssl req -new -x509 -sha384 -days "$CA_DAYS" -key "$WORK/ca.key" \
   -config "$WORK/ca.cnf" -extensions ca -out "$WORK/ca.crt"
 
-openssl ecparam -name prime256v1 -genkey -noout -out "$WORK/server.key"
-openssl req -new -sha256 -key "$WORK/server.key" -subj "/CN=$FIRST_HOST" -out "$WORK/server.csr"
-openssl x509 -req -sha256 -days "$CERT_DAYS" -in "$WORK/server.csr" \
+openssl ecparam -name secp384r1 -genkey -noout -out "$WORK/server.key"
+openssl req -new -sha384 -key "$WORK/server.key" -subj "/CN=$FIRST_HOST" -out "$WORK/server.csr"
+openssl x509 -req -sha384 -days "$CERT_DAYS" -in "$WORK/server.csr" \
   -CA "$WORK/ca.crt" -CAkey "$WORK/ca.key" -CAcreateserial \
   -extfile "$WORK/server.ext" -out "$WORK/server.crt" 2>/dev/null
 

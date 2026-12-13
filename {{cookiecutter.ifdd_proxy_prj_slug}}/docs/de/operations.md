@@ -194,8 +194,9 @@ Vorgaben von Traefik hinaus.
 ## Zertifikate
 {%- if own %}
 
-`adm_01_certs.sh` stellt die CA für 3650 Tage und das Standardzertifikat für
-825 Tage aus (die längste Gültigkeit, die Apple-Plattformen für
+`adm_01_certs.sh` stellt die CA für 1825 Tage (5 Jahre) und das
+Standardzertifikat für 825 Tage aus, beide mit EC-Schlüsseln P-384 und
+Signaturen mit SHA-384 (die längste Gültigkeit, die Apple-Plattformen für
 TLS-Serverzertifikate annehmen). Ablaufdatum prüfen:
 
 ```bash

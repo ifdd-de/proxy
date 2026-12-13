@@ -39,7 +39,6 @@ private dynamic configuration) out of every later `cruft update`.
 | `ifdd_proxy_csp_api` / `_csp_api_docs` / `_csp_ui` | see YAML | Content-Security-Policy per kind of host |
 | `ifdd_proxy_memory_limit` | `512M` | memory limit of the container |
 | `ifdd_proxy_enable_tls` | `y` | HTTPS with redirect from HTTP |
-| `ifdd_proxy_tls_min_version` | `VersionTLS13` | or `VersionTLS12` |
 | `ifdd_proxy_default_cert_file`, `..._key_file` | `default.crt`, `default.key` | default certificate in `certs/` (own certificates only) |
 | `ifdd_proxy_enable_letsencrypt` | `n` | Let's Encrypt instead of own certificates (needs TLS) |
 | `ifdd_proxy_letsencrypt_email` | `admin@example.org` | ACME account address; a placeholder, set it in `cookiecutter_all.yaml` |
@@ -156,6 +155,24 @@ and the other templates are therefore obsolete as far as labels go.
   with security fixes); the template CI starts the image.
 - The tag format of the socket-proxy image is unverified: ghcr.io was not
   reachable from the test environment.
+- Post-quantum key exchange (26.12.12): the release binary of Traefik v3.8.2
+  (Go 1.27.5) with the rendered production TLS options (`minVersion:
+  VersionTLS13`, `sniStrict: true`, no `curvePreferences`) and a P-384
+  certificate from `adm_01_certs.sh`; `tests/pq_probe.sh` with the command
+  line of OpenSSL 3.5.10, built from source. Negotiated: `X25519MLKEM768`
+  when offered alone, `SecP384r1MLKEM1024` likewise, `X25519` when offered
+  alone. Counter-check with `GODEBUG=tlsmlkem=0`: the offer of
+  `X25519MLKEM768` alone fails, `X25519` still works. A Python client
+  (OpenSSL 3.5.9, `VERIFY_X509_STRICT`) verified the chain with `ca.crt`.
+  Not checked: browsers; the client container of `tests/smoke.sh`
+  (`alpine:3.25.0` with OpenSSL 3.5.10 from the Alpine packages, chosen from
+  the package sources; Docker Hub was not reachable from the test
+  environment, so the smoke test itself first runs in CI).
+- Traefik v3.8.2 warns at every start `TLS options "default": the
+  connections can use a key exchange that is not post-quantum …`, because
+  the classical fallback stays open. That is intended; the warning goes away
+  only with `curvePreferences` limited to post-quantum groups, which would
+  refuse clients without ML-KEM (decided for later).
 
 ## AI assistance
 

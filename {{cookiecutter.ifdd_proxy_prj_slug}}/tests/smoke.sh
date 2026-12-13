@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts the proxy with Docker Compose and checks it from the outside:
-# health, HTTP to HTTPS redirect, dashboard authentication.
+# health, HTTP to HTTPS redirect, dashboard authentication, and in production
+# the hybrid post-quantum key exchange (with a counter-check).
 #
 #   tests/smoke.sh development      # always possible
 #   tests/smoke.sh production       # own certificates only: generates a
@@ -77,13 +78,16 @@ fi
 
 "${COMPOSE[@]}" up -d --quiet-pull
 
-for attempt in $(seq 30); do
-  if "${COMPOSE[@]}" exec -T proxy traefik healthcheck --configFile=/etc/traefik/traefik.yml >/dev/null 2>&1; then
-    echo "PASS  healthcheck"; break
-  fi
-  [ "$attempt" = 30 ] && { echo "FAIL  healthcheck"; "${COMPOSE[@]}" logs proxy; exit 1; }
-  sleep 1
-done
+wait_healthy() {
+  for attempt in $(seq 30); do
+    if "${COMPOSE[@]}" "$@" exec -T proxy traefik healthcheck --configFile=/etc/traefik/traefik.yml >/dev/null 2>&1; then
+      echo "PASS  healthcheck"; return
+    fi
+    [ "$attempt" = 30 ] && { echo "FAIL  healthcheck"; "${COMPOSE[@]}" "$@" logs proxy; exit 1; }
+    sleep 1
+  done
+}
+wait_healthy
 
 FAILURES=0
 expect() {
@@ -109,6 +113,44 @@ expect "dashboard refuses anonymous access" 401 "${RESOLVE[@]}" "$URL"
 if [ -n "$PASSWORD" ]; then
   expect "dashboard accepts valid credentials" 200 -u "$USER_NAME:$PASSWORD" "${RESOLVE[@]}" "$URL"
   expect "dashboard refuses a wrong password" 401 -u "$USER_NAME:wrong" "${RESOLVE[@]}" "$URL"
+fi
+
+# Post-quantum key exchange, production only (sniStrict and a certificate for
+# $HOST). A client with OpenSSL 3.5 or later offers one group per handshake:
+# X25519MLKEM768 must be negotiated, X25519 must still work. Counter-check:
+# with GODEBUG=tlsmlkem=0 Traefik must refuse X25519MLKEM768 alone and still
+# accept X25519; otherwise a refusal would not show anything.
+# alpine:3.25.0 installs OpenSSL 3.5.10 (package main/openssl of 3.25-stable).
+PQ_IMAGE=alpine:3.25.0
+pq_probe() {
+  docker run --rm --network host -v "$PWD/tests/pq_probe.sh:/pq_probe.sh:ro" "$PQ_IMAGE" \
+    sh -c 'apk add -q --no-cache openssl >/dev/null && sh /pq_probe.sh "$@"' sh \
+    127.0.0.1 "$PORT" "$HOST" X25519MLKEM768 X25519
+}
+# Traefik loads the router shortly after it reports healthy; until then every
+# handshake fails under sniStrict. Wait for a classical handshake first.
+wait_tls() {
+  for _ in $(seq 20); do
+    curl -sk -o /dev/null --max-time 5 "${RESOLVE[@]}" "$URL" && return
+    sleep 1
+  done
+}
+pq_expect() {
+  local name=$1 want=$2 got
+  got=$(pq_probe | tr '\n' ' ' | tr '[:upper:]' '[:lower:]') || got="client failed"
+  if [ "$got" = "$want" ]; then echo "PASS  $name"; else echo "FAIL  $name (got '$got', want '$want')"; FAILURES=$((FAILURES + 1)); fi
+}
+if [ "$MODE" = production ] && [ "$TLS" = yes ]; then
+  wait_tls
+  pq_expect "hybrid post-quantum key exchange (X25519MLKEM768), classical fallback" \
+    "x25519mlkem768 x25519mlkem768 x25519 x25519 "
+  PQ_OFF=$(mktemp); CREATED+=("$PQ_OFF")
+  printf 'services:\n  proxy:\n    environment:\n      GODEBUG: tlsmlkem=0\n' > "$PQ_OFF"
+  "${COMPOSE[@]}" -f "$PQ_OFF" up -d --quiet-pull --force-recreate proxy >/dev/null
+  wait_healthy -f "$PQ_OFF"
+  wait_tls
+  pq_expect "counter-check: without ML-KEM in Traefik the hybrid offer fails" \
+    "x25519mlkem768 failed x25519 x25519 "
 fi
 
 if [ "$FAILURES" -gt 0 ]; then "${COMPOSE[@]}" logs proxy; exit 1; fi

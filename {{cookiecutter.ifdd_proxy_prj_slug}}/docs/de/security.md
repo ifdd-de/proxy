@@ -12,7 +12,7 @@ Was er schützt und was nicht:
 
 | Thema | Hier |
 |---|---|
-| Transportverschlüsselung | {% if tls %}TLS an jedem Router, mindestens `{{ cookiecutter.ifdd_proxy_tls_min_version }}`, HTTP leitet auf HTTPS um{% else %}keine: reines HTTP{% endif %} |
+| Transportverschlüsselung | {% if tls %}TLS 1.3 an jedem Router, mit hybridem Post-Quanten-Schlüsselaustausch, HTTP leitet auf HTTPS um{% else %}keine: reines HTTP{% endif %} |
 | wer einen Dienst nutzen darf | der Dienst selbst (Access-Tokens) oder das Login-Gate vor ihm ({ref}`ifdd-proxy-login-gate`) |
 | Härtung im Browser | {% if headers %}Sicherheits-Header und eine CSP je Art Host, angehängt von jedem Dienst{% else %}aus (`ifdd_proxy_enable_security_headers`){% endif %} |
 | Anfragefluten | {{ "DoS-Grundschutz am öffentlichen Entry Point" if cookiecutter.ifdd_proxy_enable_dos_baseline == "y" else "kein DoS-Grundschutz" }} ({ref}`ifdd-proxy-operations`) |
@@ -26,8 +26,17 @@ Was er schützt und was nicht:
   eigenem `tls`-Abschnitt ersetzt die Konfiguration des Entry Points
   vollständig{% if le %}, einschließlich des Let's-Encrypt-Resolvers{% endif %}
   (geprüft mit Traefik v3.7.13).
-- Mindestversion `{{ cookiecutter.ifdd_proxy_tls_min_version }}`
-  (`ifdd_proxy_tls_min_version`).
+- Nur TLS 1.3; eine Einstellung für TLS 1.2 gibt es nicht.
+- Schlüsselaustausch: Traefik behält die Standardgruppen von Go (keine
+  `curvePreferences`). Clients, die `X25519MLKEM768` anbieten, bekommen den
+  hybriden Post-Quanten-Schlüsselaustausch. Er schützt aufgezeichneten
+  Verkehr davor, später mit einem Quantencomputer entschlüsselt zu werden
+  („harvest now, decrypt later“). Clients ohne ihn weichen auf eine klassische
+  Gruppe wie `X25519` aus. Traefik warnt deshalb bei jedem Start, dass ein
+  Schlüsselaustausch ohne Post-Quanten-Schutz möglich ist; das ist gewollt.
+  `tests/smoke.sh production` prüft beide Fälle.
+- Java-Clients vor JDK 27 bieten keine hybride Gruppe an und verbinden sich
+  klassisch.
 - `sniStrict` in Produktion: Clients, die keinen Servernamen senden oder einen,
   den kein Zertifikat abdeckt, werden abgewiesen, statt das
   Standardzertifikat zu bekommen. Java sendet für Hostnamen ohne Punkt keinen

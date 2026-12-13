@@ -52,7 +52,9 @@ baseline and the buffering placement, the internal host names in both
 compose files, the certificate script, the header middlewares and the
 oauth2-proxy settings. `tests/smoke.sh` starts the real container and checks
 health, the redirect from HTTP to HTTPS and the dashboard login from outside;
-it removes every file it created. For Let's Encrypt the production variant
+in production also the hybrid post-quantum key exchange, with a client
+container (`alpine:3.25.0`, OpenSSL 3.5, `tests/pq_probe.sh`) and a
+counter-check with `GODEBUG=tlsmlkem=0`; it removes every file it created. For Let's Encrypt the production variant
 skips itself.
 
 ## CI of the instance
