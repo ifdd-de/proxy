@@ -17,7 +17,7 @@ einrichten, betreiben und absichern.
 | Image | Upstream-Image `traefik:{{ cookiecutter.ifdd_proxy_traefik_version }}`, kein eigenes |
 | Gemeinsames Netz | `{{ cookiecutter.ifdd_proxy_network }}` (extern, einmal je Host angelegt) |
 | Host-Ports | `{{ cookiecutter.ifdd_proxy_port }}` (HTTP){% if tls %}, `{{ cookiecutter.ifdd_proxy_tls_port }}` (HTTPS){% endif %} |
-| TLS | {% if tls %}an, mindestens `{{ cookiecutter.ifdd_proxy_tls_min_version }}`, Zertifikate {% if le %}von Let's Encrypt{% else %}aus `certs/` (eigene Zertifikate){% endif %}{% else %}aus (reines HTTP){% endif %} |
+| TLS | {% if tls %}an, TLS 1.3 mit hybridem Post-Quanten-Schlüsselaustausch, Zertifikate {% if le %}von Let's Encrypt{% else %}aus `certs/` (eigene Zertifikate){% endif %}{% else %}aus (reines HTTP){% endif %} |
 | Dashboard | `{{ "https" if tls else "http" }}://{{ cookiecutter.ifdd_proxy_host }}/dashboard/` (Standard-Host; `IFDD_PROXY_DASHBOARD_HOST` in `.env`) |
 | DoS-Grundschutz | {{ "an" if cookiecutter.ifdd_proxy_enable_dos_baseline == "y" else "aus" }} |
 | Sicherheits-Header | {{ "an" if cookiecutter.ifdd_proxy_enable_security_headers == "y" else "aus" }} |

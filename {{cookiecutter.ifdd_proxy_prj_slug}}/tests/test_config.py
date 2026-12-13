@@ -146,6 +146,23 @@ def test_sni_strict_in_production_and_relaxed_in_development():
     assert development["tls"]["options"]["default"]["sniStrict"] is False
 
 
+def test_tls_13_only_with_the_default_groups_of_go():
+    """TLS 1.3 is fixed; without curvePreferences Go offers X25519MLKEM768 first."""
+    if not tls_enabled():
+        pytest.skip("TLS not enabled")
+    for mode in ("production", "development"):
+        options = load(TRAEFIK / "dynamic" / mode / "tls.yml")["tls"]["options"]
+        assert options["default"]["minVersion"] == "VersionTLS13", mode
+        assert "curvePreferences" not in options["default"], mode
+        assert "maxVersion" not in options["default"], mode
+
+
+def test_no_older_tls_version_anywhere():
+    found = [str(f.relative_to(ROOT)) for f in TRAEFIK.rglob("*") if f.is_file()
+             and re.search(r"VersionTLS1[012]\b", f.read_text(errors="replace"))]
+    assert found == []
+
+
 def test_default_certificate_is_also_in_the_certificate_list():
     # With sniStrict on, a certificate that is only the store default matches
     # no server name, and every handshake fails (observed with v3.7.13).
@@ -282,6 +299,19 @@ def test_cert_script_creates_a_chain_and_never_overwrites(tmp_path):
         assert f"DNS:{host}" in text
     for private in (key, tmp_path / "certs" / "ca.key"):
         assert stat.S_IMODE(private.stat().st_mode) == 0o600
+    # P-384 and SHA-384 for CA and server, the CA for 5 years (1825 days).
+    ca_text = subprocess.run(["openssl", "x509", "-in", ca, "-noout", "-text"],
+                             check=True, capture_output=True, text=True).stdout
+    for certificate in (text, ca_text):
+        assert "NIST CURVE: P-384" in certificate
+        assert "ecdsa-with-SHA384" in certificate
+        assert "prime256v1" not in certificate and "P-256" not in certificate
+    assert "CA:TRUE" in ca_text and "Certificate Sign" in ca_text
+    days = subprocess.run(["openssl", "x509", "-in", ca, "-noout", "-checkend", str(1824 * 86400)],
+                          capture_output=True).returncode
+    too_long = subprocess.run(["openssl", "x509", "-in", ca, "-noout", "-checkend", str(1826 * 86400)],
+                              capture_output=True).returncode
+    assert (days, too_long) == (0, 1)
 
     before = cert.read_bytes()
     second = subprocess.run(["bash", CERT_SCRIPT.name], cwd=tmp_path, capture_output=True, text=True)

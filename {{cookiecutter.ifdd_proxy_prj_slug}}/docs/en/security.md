@@ -12,7 +12,7 @@ protects, and what it does not:
 
 | Concern | Here |
 |---|---|
-| transport encryption | {% if tls %}TLS on every router, minimum `{{ cookiecutter.ifdd_proxy_tls_min_version }}`, HTTP redirects to HTTPS{% else %}none: plain HTTP{% endif %} |
+| transport encryption | {% if tls %}TLS 1.3 on every router, with a hybrid post-quantum key exchange, HTTP redirects to HTTPS{% else %}none: plain HTTP{% endif %} |
 | who may use a service | the service itself (access tokens), or the login gate in front of it ({ref}`ifdd-proxy-login-gate`) |
 | browser hardening | {% if headers %}security headers and a CSP per kind of host, attached by each service{% else %}off (`ifdd_proxy_enable_security_headers`){% endif %} |
 | request floods | {{ "DoS baseline on the public entry point" if cookiecutter.ifdd_proxy_enable_dos_baseline == "y" else "no DoS baseline" }} ({ref}`ifdd-proxy-operations`) |
@@ -26,8 +26,15 @@ protects, and what it does not:
   section of its own replaces the configuration of the entry point
   completely{% if le %}, including the Let's Encrypt resolver{% endif %}
   (checked against Traefik v3.7.13).
-- Minimum version `{{ cookiecutter.ifdd_proxy_tls_min_version }}`
-  (`ifdd_proxy_tls_min_version`).
+- TLS 1.3 only; there is no setting for TLS 1.2.
+- Key exchange: Traefik keeps Go's default groups (no `curvePreferences`).
+  Clients that offer `X25519MLKEM768` get the hybrid post-quantum key
+  exchange, which protects recorded traffic against later decryption with a
+  quantum computer ("harvest now, decrypt later"). Clients without it fall
+  back to a classical group such as `X25519`. Traefik therefore warns at
+  every start that a key exchange which is not post-quantum may be used;
+  that is intended. `tests/smoke.sh production` checks both cases.
+- Java clients before JDK 27 offer no hybrid group and connect classically.
 - `sniStrict` in production: clients that send no server name, or one no
   certificate covers, are refused instead of getting the default
   certificate. Java sends no server name for a host name without a dot, so

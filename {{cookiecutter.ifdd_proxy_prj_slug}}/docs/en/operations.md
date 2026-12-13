@@ -188,8 +188,8 @@ defaults.
 ## Certificates
 {%- if own %}
 
-`adm_01_certs.sh` issues the CA for 3650 days and the default certificate for
-825 days (the longest validity Apple platforms accept for TLS server
+`adm_01_certs.sh` issues the CA for 1825 days (5 years) and the default
+certificate for 825 days, both with EC P-384 keys and SHA-384 signatures (the longest validity Apple platforms accept for TLS server
 certificates). Check the expiry date:
 
 ```bash

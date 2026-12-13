@@ -12,10 +12,6 @@
   "ifdd_proxy_extra_networks": "",
   "ifdd_proxy_memory_limit": "512M",
   "ifdd_proxy_enable_tls": "y",
-  "ifdd_proxy_tls_min_version": [
-    "VersionTLS13",
-    "VersionTLS12"
-  ],
   "ifdd_proxy_default_cert_file": "default.crt",
   "ifdd_proxy_default_key_file": "default.key",
   "ifdd_proxy_enable_letsencrypt": "n",
