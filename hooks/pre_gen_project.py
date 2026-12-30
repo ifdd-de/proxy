@@ -41,6 +41,9 @@ oauth2_proxy_image = "{{ cookiecutter.ifdd_proxy_oauth2_proxy_image }}"
 oauth2_proxy_service = "{{ cookiecutter.ifdd_proxy_oauth2_proxy_service }}"
 gate_hosts = "{{ cookiecutter.ifdd_keycloak_proxy_gate_hosts }}"
 
+public_port = "{{ cookiecutter.ifdd_proxy_public_port }}"
+docker_constraints = """{{ cookiecutter.ifdd_proxy_docker_constraints }}"""
+
 positive_integers = {
     "ifdd_proxy_port": "{{ cookiecutter.ifdd_proxy_port }}",
     "ifdd_proxy_tls_port": "{{ cookiecutter.ifdd_proxy_tls_port }}",
@@ -73,6 +76,16 @@ for name, value in yes_no.items():
 for name, value in positive_integers.items():
     if not value.isdigit() or int(value) <= 0:
         errors.append(f"{name} must be a positive integer, got {value!r}")
+
+# Traefik listens on it inside the container; 80 and 8082 are the entry points
+# web and ping.
+if not public_port.isdigit() or not 1 <= int(public_port) <= 65535 or int(public_port) in (80, 8082):
+    errors.append(f"ifdd_proxy_public_port must be a port number other than 80 and 8082, got {public_port!r}")
+
+# Written into a single-quoted YAML string of traefik.yml.
+if "'" in docker_constraints or "\n" in docker_constraints:
+    errors.append("ifdd_proxy_docker_constraints: one line without single quotes, "
+                  f"got {docker_constraints!r}")
 
 if enable_dos == "y":
     for name, value in durations.items():

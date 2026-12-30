@@ -77,7 +77,10 @@ entryPoints:
 {%- if tls %}
 
   websecure:
-    address: ":443"
+    # The port of the public URLs (ifdd_proxy_public_port), also inside the
+    # container: services call each other under these URLs through the network
+    # aliases, and the redirect from HTTP names this port.
+    address: ":{{ cookiecutter.ifdd_proxy_public_port }}"
     # Routers that name no entry point attach here, so services behind the
     # proxy need no entrypoints label.
     asDefault: true
@@ -128,6 +131,10 @@ providers:
 {%- endif %}
     exposedByDefault: false
     network: {{ cookiecutter.ifdd_proxy_network }}
+{%- if cookiecutter.ifdd_proxy_docker_constraints %}
+    # Only containers that match: several installations on one Docker host.
+    constraints: '{{ cookiecutter.ifdd_proxy_docker_constraints }}'
+{%- endif %}
   file:
     # Loads every *.yml below this directory, subdirectories included.
     directory: /etc/traefik/dynamic
