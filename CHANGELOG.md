@@ -4,8 +4,9 @@ The version scheme follows the other IFDD templates: `YY.MM.XY`, X is the
 variant (0 development/demo, 1 first production variant, …), Y the attempt;
 releases before 26.11.11 followed `YY.MM.N`.
 
-## [Unreleased]
+## [26.12.13] - 2026-12-31
 
+- Version aligned across all ifdd-de repositories (26.12.13).
 - New variable `ifdd_proxy_docker_constraints` (default empty): the
   `constraints` of the Docker provider, for several installations on one
   Docker host. Empty renders the same configuration as before.
