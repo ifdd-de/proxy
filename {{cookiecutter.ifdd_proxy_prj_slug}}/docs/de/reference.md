@@ -59,9 +59,14 @@ Container weitergereicht, außer wo vermerkt.
 |---|---|---|
 | `web` | `:80`, Host-Port `{{ cookiecutter.ifdd_proxy_port }}` | {% if tls %}leitet auf `websecure` um{% if le %}; HTTP-01-Challenge{% endif %}{% else %}Standard-Entry-Point jedes Routers{% endif %} |
 {%- if tls %}
-| `websecure` | `:443`, Host-Port `{{ cookiecutter.ifdd_proxy_tls_port }}` | Standard-Entry-Point jedes Routers, TLS |
+| `websecure` | `:{{ cookiecutter.ifdd_proxy_public_port }}`, Host-Port `{{ cookiecutter.ifdd_proxy_tls_port }}` | Standard-Entry-Point jedes Routers, TLS |
 {%- endif %}
 | `ping` | `127.0.0.1:8082` | nur Healthcheck |
+{%- if cookiecutter.ifdd_proxy_docker_constraints %}
+
+Traefik sieht nur Container, auf die
+`{{ cookiecutter.ifdd_proxy_docker_constraints }}` zutrifft.
+{%- endif %}
 
 | Netz | Mitglieder |
 |---|---|

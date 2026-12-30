@@ -4,6 +4,18 @@ The version scheme follows the other IFDD templates: `YY.MM.XY`, X is the
 variant (0 development/demo, 1 first production variant, …), Y the attempt;
 releases before 26.11.11 followed `YY.MM.N`.
 
+## [Unreleased]
+
+- New variable `ifdd_proxy_docker_constraints` (default empty): the
+  `constraints` of the Docker provider, for several installations on one
+  Docker host. Empty renders the same configuration as before.
+- New variable `ifdd_proxy_public_port` (default `443`): the HTTPS port of the
+  public URLs. The entry point `websecure` listens on it, so the network
+  aliases also work for URLs with a port and the redirect from HTTP names it.
+  Before, only the published port could change, and a container that called
+  `https://<alias>:<port>` found nobody listening. The default renders the
+  same configuration as before.
+
 ## [26.12.12] - 2026-12-13
 
 - Version aligned across all ifdd-de repositories (26.12.12).

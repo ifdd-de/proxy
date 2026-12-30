@@ -27,8 +27,10 @@ private dynamic configuration) out of every later `cruft update`.
 | `ifdd_proxy_host` | `proxy` | dashboard host (default for `IFDD_PROXY_DASHBOARD_HOST` in `.env`) |
 | `ifdd_proxy_dashboard_user` | `admin` | dashboard user; the post-generation hook generates its password into `.env` and `secrets/dashboard.htpasswd` |
 | `ifdd_proxy_port`, `ifdd_proxy_tls_port` | `80`, `443` | host ports (defaults in `.env`) |
+| `ifdd_proxy_public_port` | `443` | HTTPS port in the public URLs. Traefik listens on it inside the container too, so services reach each other under their public URLs, and the redirect from HTTP names it. Set it together with `ifdd_proxy_tls_port` when a second installation on the same address uses another port; every URL variable of the other templates then carries the port |
 | `ifdd_proxy_log_level` | `WARN` | Traefik log level, production |
 | `ifdd_proxy_network` | `proxy-net` | Docker network the services join |
+| `ifdd_proxy_docker_constraints` | empty | expression of the Traefik Docker provider that selects the containers of this installation (empty: every container with `traefik.enable=true`), for several installations on one Docker host, e.g. ``LabelRegex(`com.docker.compose.project`, `^dev[-_]`)`` |
 | `ifdd_proxy_internal_hosts` | empty | comma-separated host names that containers on that network resolve to the proxy (network aliases), so services call each other under their public URLs; also the names `adm_01_certs.sh` puts into the certificate |
 | `ifdd_proxy_extra_networks` | empty | comma-separated further Docker networks the proxy joins, with the same aliases as on `ifdd_proxy_network`, for example the internal network of `ifdd-de/lab`; external, created by hand before the proxy starts. **Shared** with `ifdd-de/lab` as `ifdd_lab_network` (one entry here per lab instance) |
 | `ifdd_proxy_enable_security_headers` | `y` | response-header middlewares in `headers.yml`; each service attaches them (see the page `security` of the instance documentation) |

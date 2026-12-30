@@ -85,6 +85,11 @@ def login_gate():
     return re.search(r"^LOGIN_GATE=y$", SCRIPT.read_text(), re.MULTILINE) is not None
 
 
+def script_value(name):
+    """A value the template rendered into the script."""
+    return re.search(rf'^{name}="([^"]*)"$', SCRIPT.read_text(), re.M)[1]
+
+
 def env_value(name):
     match = re.search(rf"^{name}=(.*)$", (ROOT / "dotenv.dist").read_text(), re.MULTILINE)
     return match[1].strip() if match else ""
@@ -155,9 +160,9 @@ def test_aliases_are_checked_against_this_proxy_not_dns(run):
         pytest.skip("no internal host names")
     _, calls = run(good_setup(run))
     host = internal_hosts()[0]
-    call = next(c for c in calls if c[-1] == f"https://{host}/")
+    call = next(c for c in calls if c[-1] == f"https://{host}{script_value('url_port')}/")
     assert "--connect-to" in call
-    assert call[call.index("--connect-to") + 1] == f"{host}:443:127.0.0.1:443"
+    assert call[call.index("--connect-to") + 1] == f"{host}:{script_value('PUBLIC_PORT')}:127.0.0.1:443"
     assert "--noproxy" in call and call[call.index("--noproxy") + 1] == "*"
     assert call[call.index("--cacert") + 1] == "certs/test-ca.pem"
 

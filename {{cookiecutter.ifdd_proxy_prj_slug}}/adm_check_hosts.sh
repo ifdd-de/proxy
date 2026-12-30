@@ -32,6 +32,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 INTERNAL_HOSTS="{{ cookiecutter.ifdd_proxy_internal_hosts.split(",") | map("trim") | reject("equalto", "") | join(" ") }}"
 NETWORK="{{ cookiecutter.ifdd_proxy_network }}"
+# Port of the public URLs; Traefik listens on it inside the container.
+PUBLIC_PORT="{{ cookiecutter.ifdd_proxy_public_port }}"
+url_port="{% if cookiecutter.ifdd_proxy_public_port != "443" %}:{{ cookiecutter.ifdd_proxy_public_port }}{% endif %}"
 {%- if cookiecutter.ifdd_proxy_enable_oauth2_proxy == "y" %}
 LOGIN_GATE=y
 DEFAULT_CA="{% if cookiecutter.ifdd_proxy_oauth2_proxy_ca_file %}certs/{{ cookiecutter.ifdd_proxy_oauth2_proxy_ca_file }}{% endif %}"
@@ -149,7 +152,7 @@ fetch() {  # URL [curl options...] -> sets code, rc; body in $tmp_body
 for host in "${hosts[@]+"${hosts[@]}"}"; do
     if [[ $aliases == *" $host "* ]]; then
         # Containers reach the local Traefik for this name.
-        fetch "https://$host/" --connect-to "$host:443:127.0.0.1:$https_port"
+        fetch "https://$host$url_port/" --connect-to "$host:$PUBLIC_PORT:127.0.0.1:$https_port"
         if ((rc != 0)); then
             report FAIL "$host" "alias of this proxy; TLS on this proxy: $(curl_error "$rc")"
         elif [[ $code == 404 && $(head -c 64 "$tmp_body") == "$NO_ROUTER_BODY"* ]]; then
@@ -168,7 +171,7 @@ for host in "${hosts[@]+"${hosts[@]}"}"; do
                 report FAIL "$host" "no alias of this proxy and DNS answers $address: a container would call itself; add it to ifdd_proxy_internal_hosts if it runs here"
                 continue ;;
         esac
-        fetch "https://$host/"
+        fetch "https://$host$url_port/"
         if ((rc != 0)); then
             report FAIL "$host" "resolves to $address; $(curl_error "$rc")"
         elif [[ $code == 404 && $(head -c 64 "$tmp_body") == "$NO_ROUTER_BODY"* ]]; then
@@ -182,7 +185,7 @@ done
 if [[ -n $issuer ]]; then
     discovery="$issuer/.well-known/openid-configuration"
     if [[ $aliases == *" $issuer_host "* ]]; then
-        fetch "$discovery" --connect-to "$issuer_host:443:127.0.0.1:$https_port"
+        fetch "$discovery" --connect-to "$issuer_host:$PUBLIC_PORT:127.0.0.1:$https_port"
     else
         fetch "$discovery"
     fi

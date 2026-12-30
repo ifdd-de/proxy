@@ -1,0 +1,12 @@
+# A second installation on the same Docker host: own port in the public URLs,
+# own network, and only the containers of its own compose projects.
+default_context:
+  ifdd_proxy_prj_name: IFDD Proxy
+  ifdd_proxy_prj_slug: dev-proxy
+  ifdd_proxy_host: proxy.dev.example.test
+  ifdd_proxy_network: dev-proxy-net
+  ifdd_proxy_port: "2080"
+  ifdd_proxy_tls_port: "2443"
+  ifdd_proxy_public_port: "2443"
+  ifdd_proxy_docker_constraints: "LabelRegex(`com.docker.compose.project`, `^dev[-_]`)"
+  ifdd_proxy_internal_hosts: "id.dev.example.test, rest.dev.example.test"

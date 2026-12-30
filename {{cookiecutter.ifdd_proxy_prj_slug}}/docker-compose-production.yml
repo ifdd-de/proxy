@@ -59,7 +59,7 @@ services:
     ports:
       - "${IFDD_PROXY_HTTP_PORT}:80"
 {%- if tls %}
-      - "${IFDD_PROXY_HTTPS_PORT}:443"
+      - "${IFDD_PROXY_HTTPS_PORT}:{{ cookiecutter.ifdd_proxy_public_port }}"
 {%- endif %}
     volumes:
 {%- if not socket_proxy %}

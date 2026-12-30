@@ -59,9 +59,14 @@ passed into any container except where noted.
 |---|---|---|
 | `web` | `:80`, host port `{{ cookiecutter.ifdd_proxy_port }}` | {% if tls %}redirects to `websecure`{% if le %}; HTTP-01 challenge{% endif %}{% else %}default entry point of every router{% endif %} |
 {%- if tls %}
-| `websecure` | `:443`, host port `{{ cookiecutter.ifdd_proxy_tls_port }}` | default entry point of every router, TLS |
+| `websecure` | `:{{ cookiecutter.ifdd_proxy_public_port }}`, host port `{{ cookiecutter.ifdd_proxy_tls_port }}` | default entry point of every router, TLS |
 {%- endif %}
 | `ping` | `127.0.0.1:8082` | health check only |
+{%- if cookiecutter.ifdd_proxy_docker_constraints %}
+
+Traefik sees only containers that match
+`{{ cookiecutter.ifdd_proxy_docker_constraints }}`.
+{%- endif %}
 
 | Network | Members |
 |---|---|
