@@ -49,6 +49,12 @@ done
 export IFDD_PROXY_DASHBOARD_HOST=$HOST
 set -a; . ./.env; set +a
 export IFDD_PROXY_DASHBOARD_HOST=$HOST
+# Published on 127.0.0.1 only, where the checks below ask. On all addresses,
+# port 443 fails with "address already in use" on some GitHub runners: a
+# service of GitHub listens on 127.0.0.2:443 (actions/runner-images#15496).
+HTTP_PORT=${IFDD_PROXY_HTTP_PORT##*:}
+HTTPS_PORT=${IFDD_PROXY_HTTPS_PORT##*:}
+export IFDD_PROXY_HTTP_PORT=127.0.0.1:$HTTP_PORT IFDD_PROXY_HTTPS_PORT=127.0.0.1:$HTTPS_PORT
 
 if [ ! -f secrets/dashboard.htpasswd ]; then
   printf '%s:%s\n' "$USER_NAME" "$(openssl passwd -apr1 "$PASSWORD")" > secrets/dashboard.htpasswd
@@ -101,10 +107,10 @@ expect() {
 }
 
 if [ "$TLS" = yes ]; then
-  SCHEME=https; PORT=$IFDD_PROXY_HTTPS_PORT
-  expect "http redirects to https" 301 --resolve "$HOST:$IFDD_PROXY_HTTP_PORT:127.0.0.1" "http://$HOST:$IFDD_PROXY_HTTP_PORT/dashboard/"
+  SCHEME=https; PORT=$HTTPS_PORT
+  expect "http redirects to https" 301 --resolve "$HOST:$HTTP_PORT:127.0.0.1" "http://$HOST:$HTTP_PORT/dashboard/"
 else
-  SCHEME=http; PORT=$IFDD_PROXY_HTTP_PORT
+  SCHEME=http; PORT=$HTTP_PORT
 fi
 RESOLVE=(--resolve "$HOST:$PORT:127.0.0.1")
 URL="$SCHEME://$HOST:$PORT/dashboard/"

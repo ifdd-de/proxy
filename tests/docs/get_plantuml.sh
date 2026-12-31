@@ -21,7 +21,7 @@ sys.exit(0 if h == sys.argv[2] else f"SHA-256 mismatch for {sys.argv[1]}: {h}")'
 
 if [ ! -f "$jar" ]; then
     mkdir -p "$dir"
-    curl -fsSL -o "$jar.part" "$url"
+    curl -fsSL --retry 5 --retry-all-errors -o "$jar.part" "$url"
     check "$jar.part"
     mv "$jar.part" "$jar"
 fi

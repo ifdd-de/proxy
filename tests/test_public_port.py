@@ -125,7 +125,10 @@ def proxy(tmp_path_factory):
     compose = ("docker", "compose", "-f", "docker-compose-development.yml")
     run("docker", "network", "create", name)
     try:
-        run(*compose, "up", "-d", "--wait", "--quiet-pull", cwd=instance)
+        # On 127.0.0.1 only, where free_ports() looked: see tests/smoke.sh.
+        run(*compose, "up", "-d", "--wait", "--quiet-pull", cwd=instance,
+            env={**os.environ, "IFDD_PROXY_HTTP_PORT": f"127.0.0.1:{http}",
+                 "IFDD_PROXY_HTTPS_PORT": f"127.0.0.1:{https}"})
         yield http, https, name
     finally:
         run(*compose, "down", "--volumes", cwd=instance)

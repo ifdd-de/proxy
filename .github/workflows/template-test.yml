@@ -71,7 +71,9 @@ jobs:
 
       - name: Documentation (docs/en, docs/de) matches and builds
         run: |
-          sudo apt-get update -q
+          # The Microsoft packages of the runner image sometimes answer 403; not needed.
+          grep -rlZ packages.microsoft.com /etc/apt/sources.list.d | xargs -0r sudo rm -f || true
+          sudo apt-get -o Acquire::Retries=5 update -q
           sudo apt-get install -y -q default-jre-headless graphviz
           pip install -r template/tests/docs/requirements.txt
           IFDD_PLANTUML_JAR="$(template/tests/docs/get_plantuml.sh)"
@@ -173,7 +175,9 @@ jobs:
 
       - name: Documentation (docs/en, docs/de) matches and builds
         run: |
-          sudo apt-get update -q
+          # The Microsoft packages of the runner image sometimes answer 403; not needed.
+          grep -rlZ packages.microsoft.com /etc/apt/sources.list.d | xargs -0r sudo rm -f || true
+          sudo apt-get -o Acquire::Retries=5 update -q
           sudo apt-get install -y -q default-jre-headless graphviz
           pip install -r template/tests/docs/requirements.txt
           IFDD_PLANTUML_JAR="$(template/tests/docs/get_plantuml.sh)"
