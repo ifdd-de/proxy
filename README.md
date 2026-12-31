@@ -23,7 +23,7 @@ private dynamic configuration) out of every later `cruft update`.
 | Variable | Default | Meaning |
 |---|---|---|
 | `ifdd_proxy_prj_name`, `ifdd_proxy_prj_slug` | `IFDD Proxy`, derived | name and directory of the instance |
-| `ifdd_proxy_traefik_version` | `v3.8.2` | tag of the upstream `traefik` image |
+| `ifdd_proxy_traefik_version` | `v3.8.3` | tag of the upstream `traefik` image |
 | `ifdd_proxy_host` | `proxy` | dashboard host (default for `IFDD_PROXY_DASHBOARD_HOST` in `.env`) |
 | `ifdd_proxy_dashboard_user` | `admin` | dashboard user; the post-generation hook generates its password into `.env` and `secrets/dashboard.htpasswd` |
 | `ifdd_proxy_port`, `ifdd_proxy_tls_port` | `80`, `443` | host ports (defaults in `.env`) |
@@ -48,7 +48,7 @@ private dynamic configuration) out of every later `cruft update`.
 | `ifdd_proxy_alias_headers_strategy` | `delete` | or `reject`, `keep`; for headers such as `X_Auth_User` |
 | `ifdd_proxy_trusted_ips` | empty | comma-separated IPs/CIDRs of proxies in front of Traefik |
 | `ifdd_proxy_enable_socket_proxy` | `n` | read-only Docker API through a socket proxy |
-| `ifdd_proxy_socket_proxy_image` | `ghcr.io/tecnativa/docker-socket-proxy:v0.5.0` | image of that proxy (tag format unverified) |
+| `ifdd_proxy_socket_proxy_image` | `ghcr.io/tecnativa/docker-socket-proxy:3.4` | image of that proxy; upstream supports `3.4`, `lts` and `latest`, rebuilt every week (its version tags are deprecated) |
 | `ifdd_proxy_enable_dos_baseline` | `y` | rate and in-flight limits on the entry point |
 | `ifdd_proxy_dos_*` | see `cookiecutter.json` | limits, timeouts, body size; **syntax examples, not measured values** |
 
@@ -155,8 +155,9 @@ and the other templates are therefore obsolete as far as labels go.
   host and Let's Encrypt.
 - oauth2-proxy v7.15.6: only its release notes were read (a patch release
   with security fixes); the template CI starts the image.
-- The tag format of the socket-proxy image is unverified: ghcr.io was not
-  reachable from the test environment.
+- Socket proxy (26.12.14): the tag `3.4` comes from the upstream README and
+  build definition; the integration run of `meta` with this image (2026-12-31)
+  passed.
 - Post-quantum key exchange (26.12.12): the release binary of Traefik v3.8.2
   (Go 1.27.5) with the rendered production TLS options (`minVersion:
   VersionTLS13`, `sniStrict: true`, no `curvePreferences`) and a P-384

@@ -4,12 +4,19 @@ The version scheme follows the other IFDD templates: `YY.MM.XY`, X is the
 variant (0 development/demo, 1 first production variant, …), Y the attempt;
 releases before 26.11.11 followed `YY.MM.N`.
 
-## [Unreleased]
+## [26.12.14] - 2026-12-31
 
+- Version aligned across all ifdd-de repositories (26.12.14).
 - `adm_01_certs.sh` keeps an existing local CA: after deleting the default
   certificate and its key it signs a new one with `certs/ca.key`, e.g. for a
   further host name. Before, it refused to run until the CA was deleted too,
   and everyone had to trust the new one.
+- Traefik v3.8.3 (before v3.8.2), a security release.
+- Socket proxy image `ghcr.io/tecnativa/docker-socket-proxy:3.4` (before
+  `v0.5.0`): upstream no longer supports version tags and rebuilds this one
+  every week.
+- CI: apt no longer reads the Microsoft packages of the runner image, which
+  sometimes answer 403; downloads are tried again.
 
 ## [26.12.13] - 2026-12-31
 
