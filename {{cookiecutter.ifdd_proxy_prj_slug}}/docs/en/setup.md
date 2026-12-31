@@ -149,9 +149,9 @@ Clients that send no server name, or one no certificate covers, are refused
 Without certificates of your own, `./adm_01_certs.sh` creates, once, a local
 CA (`certs/ca.crt`, `certs/ca.key`) and the default certificate signed by it.
 The certificate covers the internal host names above and
-`IFDD_PROXY_DASHBOARD_HOST` from `.env`. The script refuses to run when any
-of the four files exists, so certificates of your own are never touched; to
-start over, delete all four.
+`IFDD_PROXY_DASHBOARD_HOST` from `.env`. The script never overwrites a file, so certificates of your own are never
+touched. For another set of host names delete the default certificate and its
+key and run it again: it keeps the CA. For a new CA delete all four files.
 
 1. Run it before the first start: `./adm_01_certs.sh`.
 2. Trust `certs/ca.crt` in the browser or the operating system of everyone

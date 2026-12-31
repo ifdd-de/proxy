@@ -24,7 +24,7 @@ Template-Variable ist.
 | `secrets/` | `dashboard.htpasswd`{% if o2 %}, `oauth2_proxy_cookie_secret`, `oauth2_proxy_client_secret`{% endif %}; von Git ausgenommen |
 {%- if own %}
 | `certs/` | eigene Zertifikate und Schlüssel, von Git ausgenommen |
-| `adm_01_certs.sh` | lokale CA und Standardzertifikat, einmalig |
+| `adm_01_certs.sh` | lokale CA und Standardzertifikat; signiert ein neues Zertifikat mit der vorhandenen CA |
 {%- endif %}
 {%- if tls %}
 | `adm_check_hosts.sh` | prüft die Hostnamen dieses Servers, nur lesend ({ref}`ifdd-proxy-operations-check-hosts`) |

@@ -6,7 +6,7 @@
 #
 #   ./adm_01_certs.sh
 #
-# Writes, and refuses to start if any of them already exists:
+# Writes, and never overwrites any of them:
 #
 #   certs/ca.crt    CA certificate: trust it in browsers or the operating
 #                   system, and copy it into certs/ of every service that
@@ -17,7 +17,9 @@
 #
 # The certificate covers the host names in INTERNAL_HOSTS
 # (ifdd_proxy_internal_hosts) and the dashboard host from .env. To cover a
-# different set of names, delete the four files and run the script again.
+# different set of names, or to renew it, delete the default certificate and its
+# key and run the script again: it signs the new one with the CA that is there,
+# so nobody has to trust another CA. Delete all four files for a new CA.
 # Needs openssl.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -38,9 +40,16 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 command -v openssl >/dev/null || die "openssl not found"
 [ -f .env ] || die ".env not found (it holds IFDD_PROXY_DASHBOARD_HOST)"
 
-for file in "$CA_CERT" "$CA_KEY" "$CERT" "$KEY"; do
-  [ -e "$file" ] && die "$file exists; nothing was changed. Delete all four files to start over."
+for file in "$CERT" "$KEY"; do
+  [ -e "$file" ] && die "$file exists; nothing was changed. Delete $CERT and $KEY for a new certificate from the same CA."
 done
+if [ -e "$CA_CERT" ] && [ -e "$CA_KEY" ]; then
+  NEW_CA=n
+elif [ -e "$CA_CERT" ] || [ -e "$CA_KEY" ]; then
+  die "only one of $CA_CERT and $CA_KEY exists; nothing was changed. Restore the other one, or delete it for a new CA."
+else
+  NEW_CA=y
+fi
 
 DASHBOARD_HOST=$(sed -n 's/^IFDD_PROXY_DASHBOARD_HOST=//p' .env | tail -1 | tr -d "\"'")
 
@@ -85,9 +94,14 @@ EOF
 # EC P-384 keys; the CA signs with SHA-384. P-384 follows BSI TR-02102-1, and
 # Chrome announced that it will stop trusting CA keys on P-256 from
 # 2027-03-15. keyUsage stays: Python 3.13 and later require it.
-openssl ecparam -name secp384r1 -genkey -noout -out "$WORK/ca.key"
-openssl req -new -x509 -sha384 -days "$CA_DAYS" -key "$WORK/ca.key" \
-  -config "$WORK/ca.cnf" -extensions ca -out "$WORK/ca.crt"
+if [ "$NEW_CA" = y ]; then
+  openssl ecparam -name secp384r1 -genkey -noout -out "$WORK/ca.key"
+  openssl req -new -x509 -sha384 -days "$CA_DAYS" -key "$WORK/ca.key" \
+    -config "$WORK/ca.cnf" -extensions ca -out "$WORK/ca.crt"
+else
+  cp "$CA_KEY" "$WORK/ca.key"
+  cp "$CA_CERT" "$WORK/ca.crt"
+fi
 
 openssl ecparam -name secp384r1 -genkey -noout -out "$WORK/server.key"
 openssl req -new -sha384 -key "$WORK/server.key" -subj "/CN=$FIRST_HOST" -out "$WORK/server.csr"
@@ -96,15 +110,22 @@ openssl x509 -req -sha384 -days "$CERT_DAYS" -in "$WORK/server.csr" \
   -extfile "$WORK/server.ext" -out "$WORK/server.crt" 2>/dev/null
 
 openssl verify -CAfile "$WORK/ca.crt" "$WORK/server.crt" >/dev/null \
-  || die "the new certificate does not verify against the new CA"
+  || die "the new certificate does not verify against the CA (expired?); nothing was changed"
 
 # Certificates are public; Traefik and the services only need to read them.
 chmod 0644 "$WORK/ca.crt" "$WORK/server.crt"
-mv "$WORK/ca.key" "$CA_KEY"
-mv "$WORK/ca.crt" "$CA_CERT"
+if [ "$NEW_CA" = y ]; then
+  mv "$WORK/ca.key" "$CA_KEY"
+  mv "$WORK/ca.crt" "$CA_CERT"
+fi
 mv "$WORK/server.key" "$KEY"
 mv "$WORK/server.crt" "$CERT"
 
+if [ "$NEW_CA" = n ]; then
+  echo "Created $CERT and $KEY, signed by the existing $CA_CERT, for: $HOSTS"
+  echo "Next: restart the proxy. Whoever trusts $CA_CERT needs nothing new."
+  exit 0
+fi
 echo "Created $CA_CERT, $CA_KEY, $CERT and $KEY for: $HOSTS"
 echo "Next: restart the proxy, trust $CA_CERT in your browser or operating system,"
 echo "and copy it into the certs/ directory of the services that call others (e.g. be)."

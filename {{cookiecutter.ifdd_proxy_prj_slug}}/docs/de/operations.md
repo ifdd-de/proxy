@@ -203,12 +203,20 @@ TLS-Serverzertifikate annehmen). Ablaufdatum prüfen:
 openssl x509 -in certs/{{ cookiecutter.ifdd_proxy_default_cert_file }} -noout -enddate
 ```
 
-Das Skript erneuert nicht: Es verweigert die Arbeit, solange eine seiner vier
-Dateien existiert. Ein Neuanfang erzeugt eine neue CA, die jeder Browser,
-jedes Betriebssystem und jedes Dienst-Image, das der alten vertraute, erneut
-bekommen muss. Eigene Zertifikate werden außerhalb dieser Instanz erneuert;
-die Dateien ersetzen und den Proxy neu starten. Ein neuer Hostname im
-Zertifikat braucht dieselben Schritte.
+Um das Standardzertifikat zu erneuern, oder nach einer Änderung der Hostnamen,
+das Skript ein neues mit der vorhandenen CA signieren lassen und den Proxy neu
+starten:
+
+```bash
+rm certs/{{ cookiecutter.ifdd_proxy_default_cert_file }} certs/{{ cookiecutter.ifdd_proxy_default_key_file }}
+./adm_01_certs.sh
+```
+
+Das gilt nur für ein Zertifikat, das vom Skript stammt. Wer `certs/ca.crt`
+vertraut, braucht nichts Neues. Wer alle vier Dateien löscht, bekommt eine neue
+CA, die jeder Browser, jedes Betriebssystem und jedes Dienst-Image, das der
+alten vertraute, erneut bekommen muss. Eigene Zertifikate werden außerhalb
+dieser Instanz erneuert; die Dateien ersetzen und den Proxy neu starten.
 {%- elif le %}
 
 Traefik erneuert die Zertifikate von Let's Encrypt selbst und hält sie in

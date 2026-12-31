@@ -24,7 +24,7 @@ variable.
 | `secrets/` | `dashboard.htpasswd`{% if o2 %}, `oauth2_proxy_cookie_secret`, `oauth2_proxy_client_secret`{% endif %}; git-ignored |
 {%- if own %}
 | `certs/` | own certificates and keys, git-ignored |
-| `adm_01_certs.sh` | local CA and default certificate, once |
+| `adm_01_certs.sh` | local CA and default certificate; signs a new certificate with the existing CA |
 {%- endif %}
 {%- if tls %}
 | `adm_check_hosts.sh` | read-only check of the host names of this server ({ref}`ifdd-proxy-operations-check-hosts`) |

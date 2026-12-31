@@ -319,6 +319,48 @@ def test_cert_script_creates_a_chain_and_never_overwrites(tmp_path):
     assert cert.read_bytes() == before
 
 
+@pytest.mark.skipif(shutil.which("openssl") is None, reason="openssl not installed")
+def test_cert_script_signs_a_new_certificate_with_the_existing_ca(tmp_path):
+    """New host names or a renewal must not cost the trust in the CA."""
+    if not CERT_SCRIPT.exists():
+        pytest.skip("no own certificates")
+    script = tmp_path / CERT_SCRIPT.name
+    shutil.copy(CERT_SCRIPT, script)
+    (tmp_path / ".env").write_text("IFDD_PROXY_DASHBOARD_HOST=dashboard.test\n")
+    tls = load(TRAEFIK / "dynamic" / "production" / "tls.yml")["tls"]["stores"]["default"]["defaultCertificate"]
+    cert, key = (tmp_path / tls[name].removeprefix("/") for name in ("certFile", "keyFile"))
+    ca, ca_key = tmp_path / "certs" / "ca.crt", tmp_path / "certs" / "ca.key"
+
+    def run():
+        return subprocess.run(["bash", script.name], cwd=tmp_path, capture_output=True, text=True)
+
+    assert run().returncode == 0
+    kept = ca.read_bytes(), ca_key.read_bytes()
+    old = cert.read_bytes()
+
+    # one more host: only the certificate and its key are new
+    text = script.read_text()
+    script.write_text(re.sub(r'^(INTERNAL_HOSTS=".*)"$', r'\1 added.test"', text, flags=re.MULTILINE))
+    cert.unlink()
+    key.unlink()
+    result = run()
+    assert result.returncode == 0, result.stderr
+    assert (ca.read_bytes(), ca_key.read_bytes()) == kept
+    assert cert.read_bytes() != old
+    subprocess.run(["openssl", "verify", "-CAfile", ca, cert], check=True, capture_output=True)
+    names = subprocess.run(["openssl", "x509", "-in", cert, "-noout", "-ext", "subjectAltName"],
+                           check=True, capture_output=True, text=True).stdout
+    assert "DNS:added.test" in names and "DNS:dashboard.test" in names
+    assert stat.S_IMODE(key.stat().st_mode) == 0o600
+
+    # half a CA is refused, and nothing is written
+    cert.unlink()
+    key.unlink()
+    ca_key.unlink()
+    assert run().returncode != 0
+    assert not cert.exists() and not key.exists() and ca.read_bytes() == kept[0]
+
+
 # --- security headers ----------------------------------------------------------
 
 def security_headers_enabled():

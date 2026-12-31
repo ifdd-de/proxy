@@ -196,11 +196,19 @@ certificates). Check the expiry date:
 openssl x509 -in certs/{{ cookiecutter.ifdd_proxy_default_cert_file }} -noout -enddate
 ```
 
-The script does not renew: it refuses to run while any of its four files
-exists. Starting over creates a new CA, which every browser, operating system
-and service image that trusted the old one must receive again. Certificates
-of your own are renewed outside this instance; replace the files and restart
-the proxy. A new host name in the certificate needs the same steps.
+To renew the default certificate, or after a change of the host names, let the
+script sign a new one with the existing CA and restart the proxy:
+
+```bash
+rm certs/{{ cookiecutter.ifdd_proxy_default_cert_file }} certs/{{ cookiecutter.ifdd_proxy_default_key_file }}
+./adm_01_certs.sh
+```
+
+Do this only with a certificate the script made. Everyone who trusts
+`certs/ca.crt` needs nothing new. Deleting all four files creates a new CA,
+which every browser, operating system and service image that trusted the old
+one must receive again. Certificates of your own are renewed outside this
+instance; replace the files and restart the proxy.
 {%- elif le %}
 
 Traefik renews the certificates from Let's Encrypt itself and keeps them in
