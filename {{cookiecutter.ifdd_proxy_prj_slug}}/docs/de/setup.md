@@ -151,9 +151,10 @@ oder einen, den kein Zertifikat abdeckt, werden abgewiesen (`sniStrict`).
 Ohne eigene Zertifikate erzeugt `./adm_01_certs.sh` einmalig eine lokale CA
 (`certs/ca.crt`, `certs/ca.key`) und das von ihr signierte
 Standardzertifikat. Das Zertifikat deckt die internen Hostnamen oben und
-`IFDD_PROXY_DASHBOARD_HOST` aus `.env` ab. Das Skript verweigert die Arbeit,
-sobald eine der vier Dateien existiert, und rührt eigene Zertifikate daher nie
-an; für einen Neuanfang alle vier löschen.
+`IFDD_PROXY_DASHBOARD_HOST` aus `.env` ab. Das Skript überschreibt nie eine
+Datei und rührt eigene Zertifikate daher nie an. Für andere Hostnamen das
+Standardzertifikat und seinen Schlüssel löschen und es erneut ausführen: Die CA
+bleibt. Für eine neue CA alle vier Dateien löschen.
 
 1. Vor dem ersten Start ausführen: `./adm_01_certs.sh`.
 2. `certs/ca.crt` im Browser oder Betriebssystem aller vertrauen, die die
