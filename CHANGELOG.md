@@ -17,6 +17,9 @@ releases before 26.11.11 followed `YY.MM.N`.
   every week.
 - CI: apt no longer reads the Microsoft packages of the runner image, which
   sometimes answer 403; downloads are tried again.
+- `tests/smoke.sh` publishes the proxy on 127.0.0.1 only. On all addresses it
+  failed on some GitHub runners with "address already in use", because a
+  service of GitHub listens on 127.0.0.2:443 there.
 
 ## [26.12.13] - 2026-12-31
 
